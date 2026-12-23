@@ -251,7 +251,11 @@ describe('saved login profiles', () => {
   test('a connection with ?profile=<name> arrives already logged in', TEST, async () => {
     const requestsBefore = site.requests.length;
     const browser = await puppeteer.connect({ browserWSEndpoint: chromium('&profile=acme') });
-    assert.equal(site.requests.length, requestsBefore, 'loading a profile contacts no site');
+    assert.deepEqual(
+      site.requests.slice(requestsBefore).map((request) => request.path),
+      [],
+      'loading a profile contacts no site',
+    );
     assert.deepEqual(
       (await browser.pages()).map((page) => page.url()),
       ['about:blank'],

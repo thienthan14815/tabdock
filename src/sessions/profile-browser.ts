@@ -9,7 +9,14 @@ const COOKIE_STORE_ATTEMPT_MS = 750;
 const ORIGIN_SETTLE_ATTEMPTS = 30;
 const ORIGIN_SETTLE_DELAY_MS = 100;
 const MAX_CAPTURED_PAGES = 100;
-const BLANK_PAGE = Buffer.from('<!doctype html><title></title>', 'utf8').toString('base64');
+/**
+ * The document every scratch-page request is answered with. It names an inline icon because a
+ * document without one makes the browser ask its origin for /favicon.ico, and that request can
+ * get past the interception while the scratch page is being closed.
+ */
+const BLANK_PAGE = Buffer.from('<!doctype html><link rel="icon" href="data:,"><title></title>', 'utf8').toString(
+  'base64',
+);
 const UNANSWERED = Symbol('unanswered');
 
 interface TargetInfo {
