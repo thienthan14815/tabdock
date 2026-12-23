@@ -92,11 +92,26 @@ export async function buildChromiumArgs(input: ChromiumLaunchInput): Promise<str
   return [...merged, '--remote-debugging-port=0', `--user-data-dir=${input.userDataDir}`, 'about:blank'];
 }
 
-function browserEnvironment(): Record<string, string | undefined> {
+const LANGUAGE_FLAG = '--lang=';
+
+/** The value of the last `--lang` flag, which is the one the browser would use. */
+function requestedLanguage(args: readonly string[]): string | null {
+  let language: string | null = null;
+  for (const arg of args) {
+    if (arg.startsWith(LANGUAGE_FLAG)) language = arg.slice(LANGUAGE_FLAG.length).trim() || null;
+  }
+  return language;
+}
+
+function browserEnvironment(args: readonly string[]): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (!SECRET_ENV_KEYS.has(key)) env[key] = value;
   }
+  // On Linux the browser takes its language from the environment and ignores the flag, so a
+  // client's `--lang` would otherwise have no effect and no error.
+  const language = process.platform === 'linux' ? requestedLanguage(args) : null;
+  if (language !== null) env.LANGUAGE = language;
   return env;
 }
 
@@ -125,7 +140,7 @@ export async function startChromium(input: ChromiumLaunchInput): Promise<Browser
     child = launchProcess({
       executablePath: input.executablePath,
       args,
-      env: browserEnvironment(),
+      env: browserEnvironment(args),
       handleSIGINT: false,
       handleSIGTERM: false,
       handleSIGHUP: false,
