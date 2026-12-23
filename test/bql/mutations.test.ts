@@ -92,6 +92,9 @@ function bytes(root: unknown, ...keys: Array<string | number>): Buffer {
   return Buffer.from(text(root, ...keys), 'base64');
 }
 
+/** Below the 120 seconds after which the test's own request gives up, so the server answers first. */
+const COLD_START_LIMIT_MS = 100_000;
+
 describe('query language mutations', () => {
   let server: TestServer;
   let site: FixtureSite;
@@ -1276,16 +1279,28 @@ describe('query language mutations', () => {
     assert.equal(at(stealth.data, 'driven', 'value'), 'false');
     assert.equal(at(visible.data, 'driven', 'value'), 'true');
 
-    for (const kind of ['chrome', 'edge'] as const) {
-      if (!server.services.browsers.registry.resolve(kind)) {
-        t.diagnostic(`${kind} is not installed; its route was not exercised`);
-        continue;
-      }
-      const reply = await run(server, document, { path: `/${kind}/bql`, variables });
-      assertNoErrors(reply);
-      assert.equal(at(reply.data, 'title', 'title'), 'Page 1', kind);
-      if (kind === 'edge') assert.match(text(reply.data, 'agent', 'value'), /Edg\//);
-    }
     await waitFor(() => server.services.browsers.list().length === 0, 20_000);
+
+    // A browser that came with the machine may not have run since the machine started. Its first
+    // start reads the whole program from disk and can take longer than the request limit the
+    // rest of this suite runs under, so these routes get a server that allows for it.
+    const patient = await startTestServer({ TIMEOUT: String(COLD_START_LIMIT_MS) });
+    try {
+      for (const kind of ['chrome', 'edge'] as const) {
+        if (!patient.services.browsers.registry.resolve(kind)) {
+          t.diagnostic(`${kind} is not installed; its route was not exercised`);
+          continue;
+        }
+        const started = Date.now();
+        const reply = await run(patient, document, { path: `/${kind}/bql`, variables });
+        t.diagnostic(`${kind} answered its first document after ${Date.now() - started} ms`);
+        assertNoErrors(reply);
+        assert.equal(at(reply.data, 'title', 'title'), 'Page 1', kind);
+        if (kind === 'edge') assert.match(text(reply.data, 'agent', 'value'), /Edg\//);
+      }
+      await waitFor(() => patient.services.browsers.list().length === 0, 20_000);
+    } finally {
+      await patient.close();
+    }
   });
 });
