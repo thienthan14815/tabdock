@@ -167,12 +167,13 @@ const waitForNetworkIdle = step<{
   const concurrency = args.concurrency ?? 0;
   if (idleTime < 0 || idleTime > timeoutMs) throw new StepError('"idleTime" must be between 0 and the timeout.');
   if (concurrency < 0) throw new StepError('"concurrency" cannot be negative.');
-  try {
-    await ctx.page.waitForNetworkIdle({ idleTime, concurrency, timeout: timeoutMs });
-  } catch (error) {
-    if (!isTimeout(error)) throw error;
-    throw new StepError(`The network did not go quiet within ${Math.round(timeoutMs)} ms.`);
-  }
+  const quiet = await ctx.network.waitForQuiet(ctx.page, {
+    idleMs: idleTime,
+    concurrency,
+    timeoutMs,
+    signal: ctx.signal,
+  });
+  if (!quiet) throw new StepError(`The network did not go quiet within ${Math.round(timeoutMs)} ms.`);
   return { time: elapsed(startedAt) };
 });
 

@@ -105,13 +105,36 @@ export function probeOf(entry: NetworkEntry): NetworkProbe {
 }
 
 /**
+ * Whether the browser made this request for itself, which is how it fetches a site icon, instead
+ * of the page's markup or script asking for it.
+ */
+function isBrowsersOwn(request: HTTPRequest): boolean {
+  return request.resourceType() === 'other' && request.initiator()?.type === 'other';
+}
+
+/** The requests of one page that have started and not ended, and who wants to hear of a change. */
+interface PageActivity {
+  open: Set<HTTPRequest>;
+  listeners: Set<() => void>;
+}
+
+export interface QuietOptions {
+  /** How long the page has to stay without any network event. */
+  idleMs: number;
+  /** How many requests may be open while it counts as quiet. */
+  concurrency: number;
+  timeoutMs: number;
+  signal: AbortSignal;
+}
+
+/**
  * Remembers what the pages of one run requested and received. It only listens; deciding what
  * happens to a request stays with the page's request policy.
  */
 export class NetworkLog {
   readonly #entries: NetworkEntry[] = [];
   readonly #byRequest = new WeakMap<HTTPRequest, NetworkEntry>();
-  readonly #pages = new WeakSet<Page>();
+  readonly #activity = new WeakMap<Page, PageActivity>();
   readonly #listeners = new Set<() => void>();
   #seq = 0;
 
@@ -121,22 +144,44 @@ export class NetworkLog {
   }
 
   observe(page: Page): void {
-    if (this.#pages.has(page)) return;
-    this.#pages.add(page);
+    this.#activityOf(page);
+  }
+
+  #activityOf(page: Page): PageActivity {
+    const known = this.#activity.get(page);
+    if (known) return known;
+    const activity: PageActivity = { open: new Set(), listeners: new Set() };
+    this.#activity.set(page, activity);
+    const changed = (): void => {
+      for (const listener of [...activity.listeners]) listener();
+    };
     page.on('request', (request) => {
       this.#seq += 1;
       const entry: NetworkEntry = { seq: this.#seq, page, request, response: null };
       this.#entries.push(entry);
       this.#byRequest.set(request, entry);
       if (this.#entries.length > MAX_NETWORK_ENTRIES) this.#entries.shift();
+      // The browser can drop its own request for a site icon without ever reporting how it ended,
+      // when the document it was for is replaced. Counted as open, that request would keep the
+      // page from ever looking quiet again, so it is not counted at all.
+      if (!isBrowsersOwn(request)) activity.open.add(request);
       this.#notify();
+      changed();
     });
     page.on('response', (response) => {
       const entry = this.#byRequest.get(response.request());
       if (!entry) return;
       entry.response = response;
       this.#notify();
+      changed();
     });
+    const ended = (request: HTTPRequest): void => {
+      activity.open.delete(request);
+      changed();
+    };
+    page.on('requestfinished', ended);
+    page.on('requestfailed', ended);
+    return activity;
   }
 
   /** Entries with a sequence number above `afterSeq`, oldest first. */
@@ -180,6 +225,47 @@ export class NetworkLog {
       }
       this.#listeners.add(check);
       options.signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  /**
+   * Resolves with true once `page` has gone `idleMs` without a network event while no more than
+   * `concurrency` of its requests were open, and with false when the time is up first. Requests
+   * that began before the page was observed are not known here.
+   */
+  waitForQuiet(page: Page, options: QuietOptions): Promise<boolean> {
+    const activity = this.#activityOf(page);
+    return new Promise<boolean>((resolve, reject) => {
+      let quiet: NodeJS.Timeout | undefined;
+      const restart = (): void => {
+        clearTimeout(quiet);
+        if (activity.open.size > options.concurrency) return;
+        quiet = setTimeout(() => {
+          finish();
+          resolve(true);
+        }, options.idleMs);
+      };
+      const onAbort = (): void => {
+        finish();
+        reject(abortReason(options.signal));
+      };
+      const finish = (): void => {
+        clearTimeout(quiet);
+        clearTimeout(timer);
+        activity.listeners.delete(restart);
+        options.signal.removeEventListener('abort', onAbort);
+      };
+      const timer = setTimeout(() => {
+        finish();
+        resolve(false);
+      }, options.timeoutMs);
+      if (options.signal.aborted) {
+        onAbort();
+        return;
+      }
+      activity.listeners.add(restart);
+      options.signal.addEventListener('abort', onAbort, { once: true });
+      restart();
     });
   }
 

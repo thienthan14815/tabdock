@@ -254,6 +254,29 @@ describe('query language mutations', () => {
     assert.equal(reply.errors.length, 4);
   });
 
+  test('a quiet network does not wait for the request the browser makes for a site icon', async () => {
+    // The icon is held back far longer than the steps are allowed to wait. A page whose own
+    // requests are all answered is quiet all the same.
+    site.route('/held-icon', (_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end("<!doctype html><title>Held icon</title><link rel='icon' href='/slow?ms=8000'><p id='q'>first</p>");
+    });
+    const reply = await run(
+      server,
+      `mutation ($page: String!) {
+        goto(url: $page) { status }
+        icon: waitForRequest(url: "*/slow?ms=8000", timeout: 10000) { url }
+        waitForNetworkIdle(timeout: 3000) { time }
+        content(html: "<p id='q'>second</p>", waitUntilAll: [load, networkIdle], timeout: 3000) { time }
+        text(selector: "#q") { text }
+      }`,
+      { variables: { page: site.url('/held-icon') } },
+    );
+    assertNoErrors(reply);
+    assert.equal(at(reply.data, 'icon', 'url'), site.url('/slow?ms=8000'));
+    assert.equal(at(reply.data, 'text', 'text'), 'second');
+  });
+
   test('waitForRequest and waitForResponse see traffic since the previous step began', async () => {
     const reply = await run(
       server,

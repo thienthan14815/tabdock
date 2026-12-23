@@ -25,6 +25,9 @@ interface ContentArgs extends HistoryArgs {
   waitUntilAll?: Optional<string[]>;
 }
 
+/** How long the network has to stay silent to count as quiet, the same span the browser itself uses. */
+const QUIET_NETWORK_MS = 500;
+
 function shorten(url: string): string {
   return url.length > 200 ? `${url.slice(0, 200)}…` : url;
 }
@@ -104,10 +107,13 @@ const content = step<ContentArgs>(async (args, ctx) => {
   const page = ctx.page;
   await page.setContent(args.html, { timeout: timeoutMs, waitUntil: events });
   if (quietAt !== null) {
-    try {
-      await page.waitForNetworkIdle({ idleTime: 500, concurrency: quietAt, timeout: Math.max(1, deadline.remaining) });
-    } catch (error) {
-      if (!(error instanceof Error) || error.name !== 'TimeoutError') throw error;
+    const quiet = await ctx.network.waitForQuiet(page, {
+      idleMs: QUIET_NETWORK_MS,
+      concurrency: quietAt,
+      timeoutMs: Math.max(1, deadline.remaining),
+      signal: ctx.signal,
+    });
+    if (!quiet) {
       throw new StepError(`The network did not go quiet within ${Math.round(timeoutMs)} ms of setting the content.`);
     }
   }
