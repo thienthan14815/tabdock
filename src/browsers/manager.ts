@@ -345,7 +345,7 @@ export class BrowserManager {
     let forwarder: ProxyForwarder | null = null;
     let process: BrowserProcess | null = null;
     try {
-      await seedProfileDefaults(userDataDir);
+      await seedProfileDefaults(userDataDir, !isTempDataDir);
       let proxyServer: string | null = null;
       if (options.proxy) {
         const upstream = toUpstreamProxy(options.proxy);

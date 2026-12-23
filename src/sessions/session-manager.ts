@@ -18,7 +18,6 @@ export const MAX_SESSIONS = 100;
 const RECORD_FILE = 'session.json';
 const USER_DATA_FOLDER = 'user-data';
 /** Where the browser keeps the list of tabs that were open when it last quit, inside its data directory. */
-const OPEN_TABS_FOLDER = join('Default', 'Sessions');
 const RECORD_VERSION = 1;
 /** `setTimeout` cannot wait longer than this; longer lifetimes are covered by re-arming. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -387,11 +386,6 @@ export class SessionManager {
       await settleWithin(running.closed, BROWSER_EXIT_WAIT_MS);
     }
     if (session.ending) throw new NotFound(GONE);
-
-    // A browser that quits on request reopens its tabs when it next starts: pages would reload
-    // before any client asked for them and pile up from one process to the next. A new process is
-    // meant to start blank and to bring back only what is stored: cookies, localStorage, cache.
-    await rm(join(session.userDataDir, OPEN_TABS_FOLDER), { recursive: true, force: true }).catch(() => undefined);
 
     const loadsProfile = session.record.profile !== null && !session.record.profileLoaded;
     const lease = await this.#browsers.acquire(this.#launchOptions(session), context);

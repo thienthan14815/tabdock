@@ -129,6 +129,39 @@ describe('DevTools-protocol WebSocket routes', () => {
     await waitFor(() => !existsSync(managed.userDataDir ?? ''));
   });
 
+  test('a data directory the client names brings back what was stored, and nothing else', async () => {
+    const named = endpoint('/chromium', '--user-data-dir=kept-profile');
+    const first = await puppeteer.connect({ browserWSEndpoint: named });
+    const firstPage = await first.newPage();
+    // The fixture's cookie has no expiry date, which is the kind a browser drops when it starts.
+    await firstPage.goto(site.url('/cookies'));
+    await firstPage.evaluate(() => localStorage.setItem('kept', 'yes'));
+    const directory = server.services.browsers.list()[0]?.userDataDir;
+    assert.ok(directory);
+    await first.disconnect();
+    await waitFor(() => server.services.browsers.list().length === 0);
+    assert.ok(existsSync(directory), 'a named data directory outlives its browser');
+
+    const requestsBefore = site.requests.length;
+    const second = await puppeteer.connect({ browserWSEndpoint: named });
+    assert.deepEqual(
+      (await second.pages()).map((page) => page.url()),
+      ['about:blank'],
+      'the tabs of the last run are not opened again',
+    );
+    assert.deepEqual(
+      site.requests.slice(requestsBefore).map((request) => request.path),
+      [],
+      'nothing is loaded before the client asks',
+    );
+    const page = await second.newPage();
+    await page.goto(site.url('/cookies'));
+    assert.match(await page.$eval('#cookies', (node) => node.textContent ?? ''), /fixture=1/);
+    assert.equal(await page.evaluate(() => localStorage.getItem('kept')), 'yes');
+    await second.disconnect();
+    await waitFor(() => server.services.browsers.list().length === 0);
+  });
+
   test('stealth hides the automation flag and the headless marker', async () => {
     const plain = await puppeteer.connect({ browserWSEndpoint: endpoint('/chromium') });
     const plainPage = await plain.newPage();
