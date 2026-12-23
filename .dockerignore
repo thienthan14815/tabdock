@@ -1,0 +1,14 @@
+node_modules
+build
+test
+docs
+scripts
+.git
+.github
+.claude
+*.log
+.env
+.env.*
+.tabdock-data
+examples
+coverage

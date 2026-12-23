@@ -1,0 +1,49 @@
+name: Bug report
+description: Something answers wrongly, hangs, crashes or leaves a browser behind.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens, cookies and other secrets from everything you paste here.
+  - type: input
+    id: version
+    attributes:
+      label: Tabdock version or commit
+      description: The `version` field of `GET /meta`, or the commit you run.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, browser and its version, and whether it runs in the container image.
+      placeholder: Ubuntu 24.04, Node 24.2, Chromium 153, Docker
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request or steps
+      description: The exact request (method, path, body) or client code that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Status code, response body and the server's log lines around it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: Environment variables that differ from the defaults, with secrets removed.
+      render: shell

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/thienthan14815/tabdock/security/advisories/new
+    about: Report a vulnerability privately. Please do not open a public issue for it.
+  - name: Operations guide
+    url: https://github.com/thienthan14815/tabdock/blob/main/docs/OPERATIONS.md
+    about: What the server protects, its limits and what to set before exposing it.

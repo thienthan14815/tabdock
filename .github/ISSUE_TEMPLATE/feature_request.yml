@@ -1,0 +1,29 @@
+name: Feature request
+description: A route, parameter or behaviour the server should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, not the solution. Client code that should work is the best description.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should the server do?
+      description: The request and the answer you would expect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: I checked docs/COMPATIBILITY.md and this is not listed there as "not provided" with a reason.
+          required: true

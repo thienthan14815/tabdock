@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Tabdock API reference</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/docs/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the route list</a>
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <h1>Tabdock</h1>
+        <span id="version" class="muted"></span>
+      </div>
+      <p class="muted">API reference, generated from the routes this server has registered.</p>
+      <div class="controls">
+        <label for="filter">Filter routes</label>
+        <input id="filter" type="search" placeholder="path, name or tag" autocomplete="off" spellcheck="false" />
+        <fieldset>
+          <legend>Status</legend>
+          <label><input type="checkbox" name="status" value="stable" checked /> stable</label>
+          <label><input type="checkbox" name="status" value="partial" checked /> partial</label>
+          <label><input type="checkbox" name="status" value="unsupported" /> not provided</label>
+        </fieldset>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <p id="state" role="status" class="muted">Loading the route list…</p>
+      <div id="sections"></div>
+    </main>
+    <footer class="muted">
+      <p>
+        Send the API token as <code>?token=…</code> or as an <code>Authorization: Bearer …</code> header. The raw
+        document is at <a id="spec-link" href="/openapi.json">/openapi.json</a>.
+      </p>
+    </footer>
+    <script src="/docs/app.js"></script>
+  </body>
+</html>

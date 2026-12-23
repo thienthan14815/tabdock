@@ -1,0 +1,16 @@
+Tabdock
+Copyright 2026 The Tabdock Authors
+
+This product is an independent implementation. It is not affiliated with,
+endorsed by, or derived from the source code of any other browser-automation
+service. Where it accepts the same request paths, parameter names or protocol
+command names as other products, it does so only so that existing client
+programs can talk to it.
+
+This product depends on third-party open-source packages that are installed
+from the npm registry and are distributed under their own licenses, including
+playwright-core (Apache-2.0), puppeteer-core and @puppeteer/browsers
+(Apache-2.0), graphql (MIT), ws (MIT), ajv (MIT), fflate (MIT), file-type
+(MIT), turndown (MIT), @mozilla/readability (Apache-2.0),
+linkedom (ISC), @anthropic-ai/sdk (Apache-2.0) and, optionally, lighthouse
+(Apache-2.0).

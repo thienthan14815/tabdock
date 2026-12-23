@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Live view · Tabdock</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="viewer.css" />
+    <script src="viewer.js" defer></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1 id="title" class="bar-title" tabindex="-1">Live view</h1>
+      <p id="status" class="status" role="status" data-state="connecting">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Connecting…</span>
+      </p>
+      <p id="mode" class="badge" hidden></p>
+      <p id="timer" class="timer" hidden></p>
+      <div class="bar-actions">
+        <button id="keyboard-button" class="button" type="button" hidden>Keyboard</button>
+        <button id="card-button" class="button" type="button" aria-controls="card" aria-expanded="false" hidden>
+          Instructions
+        </button>
+        <button id="fail-button" class="button" type="button" hidden></button>
+        <button id="done-button" class="button button-primary" type="button" hidden></button>
+        <button id="retry-button" class="button button-primary" type="button" hidden>Reconnect</button>
+      </div>
+      <p id="page" class="page" aria-live="polite" hidden>
+        <span id="page-moved" class="page-moved" hidden>Now showing</span>
+        <span id="page-address" class="page-address" dir="ltr"></span>
+        <span id="page-title" class="page-title" dir="auto"></span>
+      </p>
+    </header>
+
+    <main id="layout" class="layout">
+      <section id="stage" class="stage" aria-label="Remote page">
+        <canvas id="screen" class="screen" width="0" height="0" hidden></canvas>
+        <p id="notice" class="notice">Waiting for the first picture of the page…</p>
+        <p id="background-note" class="note" hidden>
+          The page is in a background tab, so its picture is paused. It resumes when the page is shown again.
+        </p>
+        <textarea
+          id="capture"
+          class="capture"
+          aria-label="Keyboard input for the remote page. Keys you press here go to the page. Press Escape twice to leave."
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          rows="1"
+          hidden
+        ></textarea>
+      </section>
+
+      <aside id="card" class="card" aria-labelledby="card-title" hidden>
+        <div class="card-head">
+          <h2 id="card-title" class="card-title">Instructions</h2>
+          <button id="card-close" class="button button-quiet" type="button">Hide</button>
+        </div>
+        <p id="card-requester" class="card-requester" hidden></p>
+        <div id="card-summary" class="card-summary" hidden></div>
+        <ol id="card-steps" class="card-steps" hidden></ol>
+      </aside>
+    </main>
+
+    <p id="hint" class="hint" hidden>
+      Click the page to control it. While it has focus, your keys go to the page; press Esc twice to move focus out.
+    </p>
+
+    <dialog id="fail-dialog" class="dialog" aria-labelledby="fail-title">
+      <h2 id="fail-title" class="dialog-title">What went wrong?</h2>
+      <label class="field" for="fail-category">Reason</label>
+      <select id="fail-category" class="input">
+        <option value="">Choose a reason (optional)</option>
+        <option value="missingInfo">I am missing information I need</option>
+        <option value="verification">A verification step stopped me</option>
+        <option value="pageBroken">The page is not working</option>
+        <option value="unexpected">Something unexpected appeared</option>
+        <option value="other">Something else</option>
+      </select>
+      <label class="field" for="fail-message">Details (optional)</label>
+      <textarea id="fail-message" class="input" rows="4" maxlength="1000"></textarea>
+      <div class="dialog-actions">
+        <button id="fail-cancel" class="button" type="button">Go back</button>
+        <button id="fail-send" class="button button-primary" type="button">Send</button>
+      </div>
+    </dialog>
+  </body>
+</html>

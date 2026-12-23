@@ -1,0 +1,448 @@
+/* Tabdock live viewer. Colours, type scale and spacing follow the project design system. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --surface: #182028;
+  --border: #2a3542;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --accent: #3ddc97;
+  --on-accent: #0f1419;
+  --warning: #ffb454;
+  --error: #ff6b6b;
+  --shadow: rgb(0 0 0 / 45%);
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --border: #c9d1d9;
+    --text: #1b2530;
+    --muted: #55616d;
+    --accent: #0b7a4b;
+    --on-accent: #ffffff;
+    --warning: #8a5a00;
+    --error: #b3261e;
+    --shadow: rgb(27 37 48 / 20%);
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.bar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.status,
+.badge,
+.timer {
+  margin: 0;
+  font-size: 13px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.status[data-state='live'] .status-dot {
+  background: var(--accent);
+}
+
+.status[data-state='lost'] .status-dot {
+  background: var(--error);
+}
+
+.status[data-state='ended'] .status-dot {
+  background: var(--muted);
+}
+
+.badge {
+  color: var(--muted);
+}
+
+.timer {
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+/* Which page the picture is of. Its own row, so a long title never pushes the buttons around. */
+
+.page {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-address,
+.page-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-address {
+  flex: 0 1 auto;
+  max-width: 60%;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+/* A title is text from the remote page: it must not reorder the address next to it. */
+.page-title {
+  flex: 1;
+  min-width: 0;
+  unicode-bidi: isolate;
+}
+
+.page-moved {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+}
+
+/* Controls */
+
+.button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button-primary:hover {
+  border-color: var(--text);
+}
+
+.button-quiet {
+  color: var(--muted);
+}
+
+.field {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+
+  /* The hint is about a mouse and a keyboard. */
+  .hint {
+    display: none;
+  }
+}
+
+/* Page picture */
+
+.layout {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* An outline rather than a border, so the box of the canvas is exactly the picture of the page. */
+.screen {
+  display: block;
+  flex: none;
+  border-radius: 6px;
+  outline: 1px solid var(--border);
+  box-shadow: 0 4px 24px var(--shadow);
+}
+
+.stage[data-interactive='true'] .screen {
+  cursor: default;
+  touch-action: none;
+}
+
+.stage:focus-within .screen {
+  outline: 2px solid var(--accent);
+}
+
+.notice {
+  max-width: 480px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+  text-align: center;
+}
+
+.note {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  margin: 0 auto;
+  max-width: 560px;
+  padding: 8px 12px;
+  border: 1px solid var(--warning);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* Takes the keyboard for the page. Not visible, but it must stay focusable and editable. */
+.capture {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  resize: none;
+  pointer-events: none;
+  font-size: 16px;
+}
+
+.hint {
+  margin: 0;
+  padding: 4px 16px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Instructions */
+
+.card {
+  box-sizing: border-box;
+  flex: none;
+  width: 340px;
+  padding: 16px;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.card[data-layout='modal'] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: min(480px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 32px var(--shadow);
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-title,
+.dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card-requester {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card-summary {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.card-summary p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.card-summary ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.card-summary code {
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.card-steps {
+  margin: 12px 0 0;
+  padding-left: 24px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.card-steps li {
+  padding: 4px 0 4px 8px;
+}
+
+.card-steps li[aria-current='step'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card-steps li[aria-current='step']::marker {
+  color: var(--accent);
+}
+
+.card-steps li[data-done='true'] {
+  text-decoration: line-through;
+}
+
+/* Feedback dialog */
+
+.dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .card[data-layout='panel'] {
+    width: auto;
+    max-height: 40%;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .stage {
+    padding: 8px;
+  }
+}

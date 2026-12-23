@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install a browser, its system libraries and an encoder
+        run: |
+          npx playwright-core install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm run check
+      - name: Integration tests against a real browser
+        run: npm test
+        env:
+          # Hosted runners do not allow the browser's own sandbox.
+          TABDOCK_TEST_LAUNCH_ARGS: '["--no-sandbox"]'
+      - name: The generated compatibility table is up to date
+        run: |
+          npm run docs:compat
+          git diff --exit-code docs/COMPATIBILITY.md
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the container image
+        run: docker build -t tabdock .
+      - name: Start a container and wait until it is alive
+        run: |
+          docker run -d --name tabdock -p 3000:3000 -e TOKEN=ci-token --shm-size=1g tabdock
+          for attempt in $(seq 1 30); do
+            status="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/active || true)"
+            if [ "$status" = "204" ]; then exit 0; fi
+            sleep 2
+          done
+          echo "The container did not answer /active with 204 (last status: $status)"
+          exit 1
+      - name: Take a screenshot through the container
+        run: |
+          curl -sS --fail-with-body -X POST http://127.0.0.1:3000/screenshot \
+            -H 'Authorization: Bearer ci-token' -H 'Content-Type: application/json' \
+            -d '{"html": "<h1>Tabdock</h1>"}' -o screenshot.png
+          file screenshot.png | grep -q 'PNG image data'
+      - name: Container log
+        if: always()
+        run: docker logs tabdock || true

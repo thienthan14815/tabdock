@@ -1,0 +1,82 @@
+{
+  "name": "tabdock",
+  "version": "0.1.0",
+  "description": "Self-hosted headless browser server: REST endpoints, CDP and Playwright WebSocket endpoints, long-lived sessions and a GraphQL automation language.",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/thienthan14815/tabdock#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thienthan14815/tabdock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thienthan14815/tabdock/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "tabdock": "./build/src/index.js"
+  },
+  "main": "./build/src/index.js",
+  "files": [
+    "build/src",
+    "src/static",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "start": "node src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check",
+    "test": "node --test --test-concurrency=1 --test-timeout=600000 \"test/**/*.test.ts\"",
+    "test:core": "node --test --test-concurrency=1 --test-timeout=600000 \"test/core/**/*.test.ts\"",
+    "docs:compat": "node scripts/generate-compat.ts"
+  },
+  "keywords": [
+    "headless-browser",
+    "browser-automation",
+    "puppeteer",
+    "playwright",
+    "cdp",
+    "chromium",
+    "screenshot",
+    "pdf",
+    "web-scraping",
+    "crawler",
+    "graphql",
+    "websocket",
+    "self-hosted"
+  ],
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@mozilla/readability": "^0.6.0",
+    "@puppeteer/browsers": "^3.3.3",
+    "ajv": "^8.20.0",
+    "fflate": "^0.8.4",
+    "file-type": "^22.4.0",
+    "graphql": "^17.1.0",
+    "linkedom": "^0.18.15",
+    "playwright-core": "^1.66.1",
+    "puppeteer-core": "^26.3.0",
+    "turndown": "^7.2.5",
+    "ws": "^8.23.4"
+  },
+  "optionalDependencies": {
+    "lighthouse": "^13.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/turndown": "^5.0.6",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
