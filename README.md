@@ -233,7 +233,7 @@ curl -X POST 'http://localhost:3000/function' \
 ```sh
 curl -X POST 'http://localhost:3000/chromium/bql' \
   -H 'Authorization: Bearer YOUR_TOKEN' -H 'Content-Type: application/json' \
-  -d '{"query": "mutation { goto(url: \"https://example.com/\", waitUntil: load) { status } title { title } link: text(selector: \"a\") { text } }"}'
+  -d '{"query": "mutation { goto(url: \"https://example.com/\") { status } title { title } }"}'
 ```
 
 ### Launch options
