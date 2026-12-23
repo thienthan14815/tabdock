@@ -71,7 +71,7 @@
     "lighthouse": "^13.9.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/turndown": "^5.0.6",
     "@types/ws": "^8.18.2",
     "eslint": "^10.17.0",
